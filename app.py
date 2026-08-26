@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify, send_file, flash, abort, session
+from flask import Flask, render_template, request, redirect, url_for, jsonify, send_file, send_from_directory, flash, abort, session
 import calendar
 import csv
 import hashlib
@@ -7,6 +7,7 @@ import io
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import uuid
 from datetime import date, datetime
@@ -21,8 +22,10 @@ from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate
 from xml.sax.saxutils import escape
 
 BASE = Path(__file__).resolve().parent
-DB = BASE / 'cotizaciones.db'
-UPLOADS = BASE / 'static' / 'uploads' / 'trabajos'
+BUNDLED_DB = BASE / 'cotizaciones.db'
+DATA_DIR = Path(os.environ.get('DATA_DIR', str(BASE))).resolve()
+DB = DATA_DIR / 'cotizaciones.db'
+UPLOADS = Path(os.environ.get('UPLOAD_DIR', str(DATA_DIR / 'uploads' / 'trabajos'))).resolve()
 ALLOWED_IMAGES = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'nesvel-cambiar-en-produccion')
@@ -47,6 +50,9 @@ def db():
 
 
 def init_db():
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if DB != BUNDLED_DB and not DB.exists() and BUNDLED_DB.exists():
+        shutil.copy2(BUNDLED_DB, DB)
     UPLOADS.mkdir(parents=True, exist_ok=True)
     con = db()
     con.executescript('''
@@ -169,7 +175,7 @@ def inject_globals():
 @app.before_request
 def require_access():
     endpoint = request.endpoint
-    if endpoint in ('login', 'static') or endpoint is None:
+    if endpoint in ('login', 'static', 'health') or endpoint is None:
         return None
     user = current_user()
     if not user:
@@ -206,6 +212,26 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for('login'))
+
+
+@app.route('/health')
+def health():
+    con = db()
+    con.execute('select 1').fetchone()
+    con.close()
+    return jsonify({'status': 'ok'}), 200
+
+
+@app.route('/evidencias/<path:filename>')
+def evidencia_archivo(filename):
+    con = db()
+    photo = con.execute('select * from fotos where archivo=?', (filename,)).fetchone()
+    if not photo:
+        con.close()
+        abort(404)
+    ensure_job_access(con, photo['trabajo_id'])
+    con.close()
+    return send_from_directory(UPLOADS, filename)
 
 
 @app.route('/usuarios')

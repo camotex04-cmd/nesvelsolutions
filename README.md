@@ -2,6 +2,8 @@
 
 Sistema profesional desarrollado en Flask para gestionar clientes, cotizaciones, órdenes de trabajo, informes técnicos, evidencias fotográficas y agenda de operaciones.
 
+Preparado para Windows, macOS y despliegue en GitHub + Render. Consulta `DEPLOY_RENDER_GITHUB.md` para publicarlo en la nube con almacenamiento persistente.
+
 ## Funciones
 
 - Inicio de sesión seguro con perfiles Administrador y Técnico.
@@ -20,6 +22,17 @@ Sistema profesional desarrollado en Flask para gestionar clientes, cotizaciones,
 - Informes técnicos en PDF con fotografías incorporadas.
 - Agenda mensual de instalaciones, mantenimientos y entregas.
 - Catálogo de productos y registro de actividad.
+
+## Instalación en macOS
+
+1. Instala Python 3.11 o superior si aún no está instalado.
+2. Descomprime el proyecto.
+3. Haz doble clic en `Iniciar_Mac.command`. La primera vez creará el entorno e instalará las dependencias automáticamente.
+4. El sistema abrirá http://127.0.0.1:5000 en tu navegador.
+5. Accede con usuario `admin` y contraseña `admin123`.
+6. Si macOS bloquea el archivo, haz clic derecho y selecciona **Abrir**.
+
+También puedes ejecutar `Instalar_Mac.command` primero si prefieres instalar las dependencias por separado.
 
 ## Instalación en Windows
 
